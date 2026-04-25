@@ -1,0 +1,272 @@
+name: Publicar Junho 2026
+
+on:
+  schedule:
+    # ─── IMAGENS (carrossel 3 slides) ────────────────────────────────────────
+    # 02/06 Seg 20:00 Portugal (UTC+1 verão) = 19:00 UTC
+    - cron: '0 19 2 6 *'
+    # 09/06 Seg 20:00 PT = 19:00 UTC
+    - cron: '0 19 9 6 *'
+    # 16/06 Seg 20:00 PT = 19:00 UTC
+    - cron: '0 19 16 6 *'
+    # 23/06 Seg 20:00 PT = 19:00 UTC
+    - cron: '0 19 23 6 *'
+
+    # ─── CARROSSEIS ──────────────────────────────────────────────────────────
+    # 04/06 Qua 10:00 PT = 09:00 UTC
+    - cron: '0 9 4 6 *'
+    # 11/06 Qua 10:00 PT = 09:00 UTC
+    - cron: '0 9 11 6 *'
+    # 18/06 Qua 10:00 PT = 09:00 UTC
+    - cron: '0 9 18 6 *'
+    # 25/06 Qua 10:00 PT = 09:00 UTC
+    - cron: '0 9 25 6 *'
+
+    # ─── REELS ───────────────────────────────────────────────────────────────
+    # 07/06 Sáb 10:00 PT = 09:00 UTC
+    - cron: '0 9 7 6 *'
+    # 14/06 Sáb 10:00 PT = 09:00 UTC
+    - cron: '0 9 14 6 *'
+    # 21/06 Sáb 10:00 PT = 09:00 UTC
+    - cron: '0 9 21 6 *'
+    # 26/06 Qui 10:00 PT = 09:00 UTC
+    - cron: '0 9 26 6 *'
+    # 28/06 Sáb 10:00 PT = 09:00 UTC
+    - cron: '0 9 28 6 *'
+    # 30/06 Seg 20:00 PT = 19:00 UTC
+    - cron: '0 19 30 6 *'
+
+  # Permite correr manualmente (para testes)
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: 'Tipo de post: imagem | carrossel | reel'
+        required: true
+        default: 'imagem'
+      indice:
+        description: 'Índice do post (0-3 para imagem/carrossel, 0-5 para reel)'
+        required: true
+        default: '0'
+
+env:
+  META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+  INSTAGRAM_BUSINESS_ID: ${{ secrets.INSTAGRAM_BUSINESS_ID }}
+  FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+  FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════
+  # IMAGENS
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  imagem-0-jun02:
+    name: "📷 02/06 Imagem — Junho chegou"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 19 2 6 *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-imagem.js" 0
+
+  imagem-1-jun09:
+    name: "📷 09/06 Imagem — Ansiedade"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 19 9 6 *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-imagem.js" 1
+
+  imagem-2-jun16:
+    name: "📷 16/06 Imagem — Amor-próprio"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 19 16 6 *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-imagem.js" 2
+
+  imagem-3-jun23:
+    name: "📷 23/06 Imagem — Setembro começa agora"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 19 23 6 *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-imagem.js" 3
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # CARROSSEIS
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  carrossel-0-jun04:
+    name: "🎠 04/06 Carrossel — Perturbações Alimentares"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 4 6 *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-carrossel.js" 0
+
+  carrossel-1-jun11:
+    name: "🎠 11/06 Carrossel — 4 Perguntas Terapia"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 11 6 *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-carrossel.js" 1
+
+  carrossel-2-jun18:
+    name: "🎠 18/06 Carrossel — Relações Tóxicas"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 18 6 *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-carrossel.js" 2
+
+  carrossel-3-jun25:
+    name: "🎠 25/06 Carrossel — Burnout"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 25 6 *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-carrossel.js" 3
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # REELS
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  reel-0-jun07:
+    name: "🎬 07/06 Reel — Corpo de Verão"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 7 6 *'
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-reel.js" 0
+
+  reel-1-jun14:
+    name: "🎬 14/06 Reel — 3 Mitos PA"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 14 6 *'
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-reel.js" 1
+
+  reel-2-jun21:
+    name: "🎬 21/06 Reel — Crise Ansiedade"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 21 6 *'
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-reel.js" 2
+
+  reel-3-jun26:
+    name: "🎬 26/06 Reel — Introspecção"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 26 6 *'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-reel.js" 3
+
+  reel-4-jun28:
+    name: "🎬 28/06 Reel — Mindful Walking"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 28 6 *'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-reel.js" 4
+
+  reel-5-jun30:
+    name: "🎬 30/06 Reel — Psicólogo vs Psiquiatra"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.event.schedule == '0 19 30 6 *'
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node "Junho 2026/publicar-reel.js" 5
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # EXECUÇÃO MANUAL (workflow_dispatch)
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  manual:
+    name: "🔧 Execução Manual"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - name: Publicar
+        run: |
+          TIPO="${{ github.event.inputs.tipo }}"
+          IDX="${{ github.event.inputs.indice }}"
+          if [ "$TIPO" = "imagem" ]; then
+            node "Junho 2026/publicar-imagem.js" $IDX
+          elif [ "$TIPO" = "carrossel" ]; then
+            node "Junho 2026/publicar-carrossel.js" $IDX
+          elif [ "$TIPO" = "reel" ]; then
+            node "Junho 2026/publicar-reel.js" $IDX
+          else
+            echo "❌ Tipo inválido: $TIPO (usa imagem, carrossel ou reel)"
+            exit 1
+          fi

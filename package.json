@@ -1,9 +1,10 @@
 {
-  "name": "instagram-bot",
+  "name": "catia-social-publisher",
   "version": "1.0.0",
   "type": "module",
   "dependencies": {
     "dotenv": "^16.0.0",
-    "node-fetch": "^3.0.0"
+    "node-fetch": "^3.0.0",
+    "exceljs": "^4.3.0"
   }
 }
