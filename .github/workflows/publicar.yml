@@ -1,0 +1,45 @@
+name: Publicar no Instagram
+
+on:
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: 'Tipo de publicação'
+        required: true
+        default: 'post'
+        type: choice
+        options:
+          - post
+          - carrossel
+      image_url:
+        description: 'URL da imagem (para post simples)'
+        required: false
+      image_urls:
+        description: 'URLs das imagens separadas por vírgula (para carrossel)'
+        required: false
+      caption:
+        description: 'Legenda do post'
+        required: true
+  schedule:
+    - cron: '0 9 * * *'  # corre todos os dias às 9h UTC para verificar agendamentos
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - run: npm install
+
+      - name: Publicar post
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          INSTAGRAM_BUSINESS_ID: ${{ secrets.INSTAGRAM_BUSINESS_ID }}
+          IMAGE_URL: ${{ github.event.inputs.image_url }}
+          IMAGE_URLS: ${{ github.event.inputs.image_urls }}
+          CAPTION: ${{ github.event.inputs.caption }}
+        run: node publicar.js

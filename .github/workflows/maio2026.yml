@@ -1,0 +1,41 @@
+name: Publicações Maio 2026
+
+on:
+  schedule:
+    - cron: '0 19 5 5 *'   # 05/05 às 20h PT
+    - cron: '0 19 7 5 *'   # 07/05 às 20h PT
+    - cron: '0 9 10 5 *'   # 10/05 às 10h PT
+    - cron: '0 19 12 5 *'  # 12/05 às 20h PT
+    - cron: '0 19 14 5 *'  # 14/05 às 20h PT
+    - cron: '0 9 17 5 *'   # 17/05 às 10h PT
+    - cron: '0 9 19 5 *'   # 19/05 às 10h PT
+    - cron: '0 19 21 5 *'  # 21/05 às 20h PT
+    - cron: '0 19 24 5 *'  # 24/05 às 20h PT
+    - cron: '0 9 26 5 *'   # 26/05 às 10h PT
+    - cron: '0 19 28 5 *'  # 28/05 às 20h PT
+    - cron: '0 19 31 5 *'  # 31/05 às 20h PT
+  workflow_dispatch:
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Maio 2026
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - run: npm install
+
+      - name: Publicar post agendado
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          INSTAGRAM_BUSINESS_ID: ${{ secrets.INSTAGRAM_BUSINESS_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+        run: node dispatcher.js
