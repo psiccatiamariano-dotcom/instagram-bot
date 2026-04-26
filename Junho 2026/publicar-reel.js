@@ -5,13 +5,10 @@ const { META_ACCESS_TOKEN, INSTAGRAM_BUSINESS_ID, FB_PAGE_TOKEN, FACEBOOK_PAGE_I
 const BASE = `https://graph.facebook.com/v19.0/${INSTAGRAM_BUSINESS_ID}`;
 const FB_BASE = `https://graph.facebook.com/v19.0/${FACEBOOK_PAGE_ID}`;
 
-// URL de download direto do Google Drive (ficheiros partilhados publicamente)
-const VIDEO = id => `https://drive.google.com/uc?export=download&id=${id}&confirm=t`;
-
 const reels = [
   {
     nome: '07/06 Corpo de verão não existe',
-    video: VIDEO('1-Tlm04ZvrWF-w4B7I6xZgk9I9jlSeVpX'),
+    driveId: '1-Tlm04ZvrWF-w4B7I6xZgk9I9jlSeVpX',
     caption: `O teu corpo não é um projeto. 🌊
 
 95% das dietas restritivas falham nos primeiros 2 anos.
@@ -33,7 +30,7 @@ Comenta com 🌊 se concordas 👇
   },
   {
     nome: '14/06 3 mitos sobre perturbações alimentares',
-    video: VIDEO('1hAuuRtZaasVJNVz98_-3SY2jCOvuVW_A'),
+    driveId: '1hAuuRtZaasVJNVz98_-3SY2jCOvuVW_A',
     caption: `Perturbações alimentares têm a taxa de mortalidade mais alta entre todos os transtornos psiquiátricos. ⚠️
 
 E ainda assim, continuamos a perpetuar mitos perigosos.
@@ -56,7 +53,7 @@ Partilha com quem precisa de ver isto. 🤍
   },
   {
     nome: '21/06 Crise de ansiedade — Técnica 5-4-3-2-1',
-    video: VIDEO('16CLyCnOjTWNagzbQpEOECq9IXJrMC5Mp'),
+    driveId: '16CLyCnOjTWNagzbQpEOECq9IXJrMC5Mp',
     caption: `Crise de ansiedade? Faz isto em 30 segundos. 🧠
 
 Técnica de grounding 5-4-3-2-1:
@@ -80,7 +77,7 @@ Partilha com alguém que sofre de ansiedade 💙
   },
   {
     nome: '26/06 Introspecção — 3 perguntas de fim de mês',
-    video: VIDEO('16woP8W838jifDunjsJWRn7KJh-Mn_8hg'),
+    driveId: '16woP8W838jifDunjsJWRn7KJh-Mn_8hg',
     caption: `Antes de virares a página de Junho... 🌱
 
 Faz estas 3 perguntas:
@@ -102,7 +99,7 @@ Responde nos comentários 👇 (sem pressão, só se quiseres partilhar)
   },
   {
     nome: '28/06 Mindful Walking',
-    video: VIDEO('1lLyPhsuNkkmf6ihDrfJWreocicSm3r_2'),
+    driveId: '1lLyPhsuNkkmf6ihDrfJWreocicSm3r_2',
     caption: `Não tens 30 minutos para meditar? Tens 5 para isto. 🌳
 
 Mindful walking — meditação em movimento:
@@ -127,7 +124,7 @@ Experimenta hoje e conta-me como correu 👇
   },
   {
     nome: '30/06 Psicólogo vs Psiquiatra',
-    video: VIDEO('1-Ug33q9B1hM-xK9JPxgQBZQkLQCwcv12'),
+    driveId: '1-Ug33q9B1hM-xK9JPxgQBZQkLQCwcv12',
     caption: `Psicólogo ou psiquiatra? A quem recorrer? 💙
 
 60% das pessoas adia procurar ajuda por não saber a quem recorrer primeiro.
@@ -149,6 +146,88 @@ Tens dúvidas? Pergunta nos comentários 👇 — respondo a todas.
   },
 ];
 
+// ─── Funções auxiliares ───────────────────────────────────────────────────────
+
+// Download do Google Drive para Buffer em memória
+async function downloadDrive(fileId) {
+  console.log('  📥 A fazer download do Google Drive...');
+  const url = `https://drive.usercontent.google.com/download?id=${fileId}&export=download&authuser=0&confirm=t`;
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+  if (!res.ok) throw new Error(`Drive HTTP ${res.status}`);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  console.log(`  ✅ Download: ${(buffer.length / 1024 / 1024).toFixed(1)} MB`);
+  return buffer;
+}
+
+// Upload para a Meta via globalThis.fetch (undici) — garante Content-Length correcto
+// O rupload pode devolver ProcessingFailedError mesmo quando o upload é bem-sucedido;
+// o estado real é obtido via aguardarProcessamento (container status_code).
+async function uploadVideoMeta(uploadUri, videoBuffer) {
+  console.log(`  📤 Upload para a Meta (${(videoBuffer.length / 1024 / 1024).toFixed(1)} MB)...`);
+  const res = await globalThis.fetch(uploadUri, {
+    method: 'POST',
+    headers: {
+      'Authorization': `OAuth ${META_ACCESS_TOKEN.trim()}`,
+      'Content-Type': 'video/mp4',
+      'Content-Length': String(videoBuffer.length),
+      'X-Entity-Length': String(videoBuffer.length),
+      'X-Entity-Name': 'video.mp4',
+      'X-Entity-Type': 'video/mp4',
+      'offset': '0',
+    },
+    body: videoBuffer,
+  });
+  const json = await res.json();
+  console.log(`  📡 Resposta rupload (HTTP ${res.status}):`, JSON.stringify(json));
+  // Não terminamos aqui: verificamos o estado real pelo container
+  return json;
+}
+
+// Aguardar processamento — máx 15 min (vídeos grandes podem demorar 10+ min)
+async function aguardarProcessamento(containerId) {
+  for (let i = 0; i < 90; i++) {  // máx 15 minutos
+    await new Promise(r => setTimeout(r, 10000));
+    const check = await globalThis.fetch(
+      `https://graph.facebook.com/v19.0/${containerId}?fields=status_code&access_token=${META_ACCESS_TOKEN}`
+    ).then(r => r.json());
+    const s = check.status_code;
+    console.log(`  🔄 [${i + 1}/90] ${s}`);
+    if (s === 'FINISHED') return;
+    if (s === 'ERROR') throw new Error('Processamento falhou na Meta');
+  }
+  throw new Error('Timeout: vídeo não processado em 15 min');
+}
+
+// Upload de vídeo para Facebook Page via globalThis.fetch (multipart)
+async function uploadVideoFacebook(videoBuffer, caption) {
+  const boundary = `----FormBoundary${Date.now().toString(16)}`;
+  const descPart = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="description"\r\n\r\n${caption}\r\n`
+  );
+  const tokenPart = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="access_token"\r\n\r\n${FB_PAGE_TOKEN.trim()}\r\n`
+  );
+  const filePart = Buffer.concat([
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="source"; filename="video.mp4"\r\nContent-Type: video/mp4\r\n\r\n`),
+    videoBuffer,
+    Buffer.from('\r\n'),
+  ]);
+  const closePart = Buffer.from(`--${boundary}--\r\n`);
+  const body = Buffer.concat([descPart, tokenPart, filePart, closePart]);
+
+  const res = await globalThis.fetch(`${FB_BASE}/videos`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': `multipart/form-data; boundary=${boundary}`,
+      'Content-Length': String(body.length),
+    },
+    body,
+  });
+  return res.json();
+}
+
+// ─── Main ─────────────────────────────────────────────────────────────────────
+
 const indice = parseInt(process.argv[2]);
 if (isNaN(indice) || indice < 0 || indice >= reels.length) {
   console.error(`Uso: node publicar-reel.js <0-${reels.length - 1}>`);
@@ -158,12 +237,15 @@ if (isNaN(indice) || indice < 0 || indice >= reels.length) {
 const r = reels[indice];
 console.log(`🎬 A publicar reel ${indice}: "${r.nome}"...`);
 
-// ── 1. Criar container de vídeo no Instagram ─────────────────────────────────
+// 1. Download do vídeo para memória
+const videoBuffer = await downloadDrive(r.driveId);
+
+// 2. Criar container Instagram (upload resumível)
 const container = await fetch(`${BASE}/media`, {
   method: 'POST',
   body: new URLSearchParams({
     media_type: 'REELS',
-    video_url: r.video,
+    upload_type: 'resumable',
     caption: r.caption,
     share_to_feed: 'true',
     access_token: META_ACCESS_TOKEN,
@@ -171,33 +253,21 @@ const container = await fetch(`${BASE}/media`, {
 }).then(res => res.json());
 
 if (container.error) {
-  console.error('❌ Erro ao criar container:', container.error.message);
+  console.error('❌ Container:', container.error.message);
   process.exit(1);
 }
-console.log(`  ⏳ Container criado: ${container.id} — a aguardar processamento do vídeo...`);
+console.log(`  ⏳ Container: ${container.id}`);
 
-// ── 2. Polling até FINISHED (máx ~5 minutos, 30 tentativas × 10s) ────────────
-let status = '';
-for (let i = 0; i < 30; i++) {
-  await new Promise(res => setTimeout(res, 10000)); // 10 segundos
-  const check = await fetch(
-    `https://graph.facebook.com/v19.0/${container.id}?fields=status_code&access_token=${META_ACCESS_TOKEN}`
-  ).then(res => res.json());
-  status = check.status_code;
-  console.log(`  🔄 [${i + 1}/30] status: ${status}`);
-  if (status === 'FINISHED') break;
-  if (status === 'ERROR') {
-    console.error('❌ Processamento do vídeo falhou');
-    process.exit(1);
-  }
-}
+// 3. Upload do vídeo via globalThis.fetch (undici — Content-Length correcto)
+// Nota: o rupload pode devolver ProcessingFailedError mesmo com upload bem-sucedido.
+// Continuamos sempre para verificar o estado real do container.
+await uploadVideoMeta(container.uri, videoBuffer);
+console.log('  ✅ Upload enviado — a aguardar processamento...');
 
-if (status !== 'FINISHED') {
-  console.error('❌ Timeout a aguardar processamento do vídeo (máx 5 min)');
-  process.exit(1);
-}
+// 4. Aguardar processamento (até 15 min para vídeos grandes)
+await aguardarProcessamento(container.id);
 
-// ── 3. Publicar no Instagram ──────────────────────────────────────────────────
+// 5. Publicar no Instagram
 const resultado = await fetch(`${BASE}/media_publish`, {
   method: 'POST',
   body: new URLSearchParams({
@@ -207,23 +277,19 @@ const resultado = await fetch(`${BASE}/media_publish`, {
 }).then(res => res.json());
 
 if (resultado.error) {
-  console.error('❌ Erro ao publicar reel:', resultado.error.message);
+  console.error('❌ Publicação Instagram:', resultado.error.message);
   process.exit(1);
 }
 console.log(`✅ Instagram Reel publicado! ID: ${resultado.id}`);
 
-// ── 4. Facebook — publicar como vídeo na página ───────────────────────────────
+// 6. Facebook — upload de vídeo via multipart
 console.log('📘 Facebook...');
-const fbVideo = await fetch(`${FB_BASE}/videos`, {
-  method: 'POST',
-  body: new URLSearchParams({
-    file_url: r.video,
-    description: r.caption,
-    access_token: FB_PAGE_TOKEN,
-  }),
-}).then(res => res.json());
-
-if (fbVideo.error) console.error('❌ FB:', fbVideo.error.message);
-else console.log(`✅ Facebook vídeo publicado! ID: ${fbVideo.id}`);
+try {
+  const fbRes = await uploadVideoFacebook(videoBuffer, r.caption);
+  if (fbRes.error) console.error('❌ FB:', fbRes.error.message);
+  else console.log(`✅ Facebook vídeo publicado! ID: ${fbRes.id}`);
+} catch (e) {
+  console.warn('⚠️  Facebook ignorado:', e.message);
+}
 
 console.log('🎉 Concluído!');
